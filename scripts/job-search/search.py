@@ -96,7 +96,8 @@ def fetch_jsearch(keywords: list[str], search_cfg: dict) -> list[dict]:
     location = search_cfg.get("location", "")
     limit = int(search_cfg.get("jsearch_max_keywords", 3))  # plano gratuito: ~200 buscas/mês
 
-    for kw in keywords[:limit]:
+    offset = (datetime.now(BRT).date().toordinal() * limit) % max(len(keywords), 1)
+    for kw in (keywords[offset:] + keywords[:offset])[:limit]:
         query = f"{kw} em {location}" if location else kw
         try:
             resp = requests.get(
@@ -208,7 +209,7 @@ def dedup(jobs: list[dict]) -> list[dict]:
     seen: set[str] = set()
     unique = []
     for job in jobs:
-        key = f"{job['title'].lower().strip()}|{job['company'].lower().strip()}"
+        key = f"{job['title'].lower().strip()}|{job['company'].lower().strip()}|{job['location'].lower().strip()}" if job['company'] else job['url']
         if key not in seen:
             seen.add(key)
             unique.append(job)
@@ -220,7 +221,7 @@ def dedup(jobs: list[dict]) -> list[dict]:
 def _years_from_text(text: str) -> int | None:
     matches = re.findall(r"(\d+)\+?\s*(?:years?|anos?)", text, re.IGNORECASE)
     if matches:
-        return max(int(m) for m in matches)
+        return min(int(m) for m in matches)
     return None
 
 
@@ -234,9 +235,11 @@ def filter_by_experience(jobs: list[dict], config: dict) -> list[dict]:
         title = job['title'].lower()
         text = f"{job['title']} {job['description']}".lower()
 
-        if any(ex in title for ex in exclude):
+        if any(re.search(r'(?<!\w)' + re.escape(ex) + r'(?!\w)', title) for ex in exclude):
             continue
 
+        if re.search(r'\bcrc\s+(?:ativo|obrigat[oó]rio)|(?:registro|inscri[cç][aã]o)\s+(?:no|em)\s+crc|(?:gradua[cç][aã]o|forma[cç][aã]o)\s+(?:completa\s+)?em\s+ci[eê]ncias\s+cont[aá]beis\s+(?:obrigat[oó]ri[ao]|exigid[ao])', text):
+            continue
         required_years = _years_from_text(text)
         if required_years is not None and required_years > max_years:
             continue
