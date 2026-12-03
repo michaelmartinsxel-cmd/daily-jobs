@@ -372,7 +372,13 @@ def main() -> None:
     jobs = dedup(raw_jobs)
     jobs = filter_by_experience(jobs, config)
     jobs = [calculate_match(j, user_stack) for j in jobs]
-    jobs.sort(key=lambda j: j["match_pct"], reverse=True)
+    # Equal priority for core finance disciplines; transition roles are secondary.
+    def priority(job):
+        title = job["title"].lower()
+        if re.search(r"fp\s*&\s*a|financial planning|planejamento financeiro|controladoria|controllership", title):
+            return 7
+        return 10
+    jobs.sort(key=lambda j: (priority(j), j["match_pct"]), reverse=True)
 
     log.info("Total jobs after processing: %d", len(jobs))
 
