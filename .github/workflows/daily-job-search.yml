@@ -5,18 +5,25 @@ on:
     # 12:00 UTC = 09:00 BRT
     - cron: "0 12 * * *"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/daily-job-search.yml'
+      - 'scripts/job-search/**'
+      - 'config.yml'
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
+concurrency:
+  group: daily-jobs-pages
+  cancel-in-progress: false
+
 jobs:
-  search-and-deploy:
+  search:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
 
     steps:
       - name: Checkout
@@ -44,6 +51,13 @@ jobs:
         with:
           path: public
 
+  deploy:
+    needs: search
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deploy
         uses: actions/deploy-pages@v4
