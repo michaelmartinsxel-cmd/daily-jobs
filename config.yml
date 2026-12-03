@@ -2,7 +2,7 @@
 # CONFIGURAÇÃO DO PERFIL — único arquivo que precisa ser editado
 # ============================================================
 profile:
-  name: "Michael Martins"
+  name: "Painel de oportunidades financeiras"
 
   # Competências usadas para calcular o % de match de cada vaga
   # (match = competências encontradas na vaga / total desta lista)
@@ -27,7 +27,7 @@ search:
   jsearch_max_keywords: 3  # JSearch gratuito tem ~200 buscas/mês: 3 por dia cabe no limite
                            # (o JSearch agrega LinkedIn, Indeed, Catho, InfoJobs, Glassdoor etc. via Google Vagas)
   adzuna_max_keywords: 8   # Adzuna gratuito permite bem mais
-  gupy_enabled: true       # Gupy: API pública, não precisa de chave
+  gupy_enabled: false       # Gupy: API pública, não precisa de chave
   gupy_max_keywords: 10
 
   # Termos de busca, em ordem de prioridade (os primeiros são usados em todas as fontes)
@@ -42,6 +42,11 @@ search:
     - "senior financial analyst"
     - "treasury analyst"
     - "accounts payable"
+    - "especialista de contas a receber"
+    - "supervisor de tesouraria"
+    - "analista de FP&A sênior"
+    - "analista de controladoria sênior"
+    - "accounts receivable"
 
   # Mantido por compatibilidade (a modalidade agora é detectada automaticamente:
   # Remoto, Híbrido, Presencial ou Não informado)
@@ -52,7 +57,7 @@ search:
 
 experience:
   # Máximo de anos de experiência exigidos (vagas com mais são descartadas)
-  max_years: 12
+  max_years: 6
 
   # Vagas com estas palavras NO TÍTULO são descartadas
   exclude_levels:
@@ -74,6 +79,8 @@ experience:
     - manager
     - director
     - intern
+    - contador
+    - accountant
 
   # Apenas referência (não é usado como filtro)
   include_levels:
