@@ -37,7 +37,10 @@ WWR_RSS = "https://weworkremotely.com/remote-jobs.rss"
 def fetch_wwr_rss(keywords: list[str]) -> list[dict]:
     log.info("Fetching We Work Remotely RSS...")
     try:
-        feed = feedparser.parse(WWR_RSS)
+        response = requests.get(WWR_RSS, timeout=25)
+        response.raise_for_status()
+        feed = feedparser.parse(response.content)
+        log.info("WWR raw entries: %d; parse warning: %s", len(feed.entries), bool(feed.bozo))
     except Exception as exc:
         log.warning("WWR RSS failed: %s", exc)
         return []
@@ -203,6 +206,40 @@ def fetch_adzuna(keywords: list[str], search_cfg: dict) -> list[dict]:
     return jobs
 
 
+
+def fetch_public_remote():
+    jobs = []
+    sources = [
+        ("Remotive", "https://remotive.com/api/remote-jobs", {}),
+        ("Jobicy", "https://jobicy.com/api/jobs", {"geo":"anywhere","count":200}),
+    ]
+    for source, url, params in sources:
+        try:
+            response = requests.get(url, params=params, timeout=25)
+            response.raise_for_status()
+            items = response.json()["jobs"]
+            count = 0
+            for item in items:
+                title = item.get("title") or item.get("jobTitle") or ""
+                region = item.get("candidate_required_location") or item.get("jobGeo") or ""
+                if not re.search(r"\b(brazil|brasil|latam|latin america|south america|worldwide|anywhere|global)\b", region, re.I):
+                    continue
+                if not re.search(r"\b(finance|financial|treasury|accounts payable|accounts receivable|fp&a|financial planning|controladoria|financeiro|tesouraria|contas a pagar|contas a receber)\b", title, re.I):
+                    continue
+                if not item.get("url"):
+                    continue
+                jobs.append({"id":str(item.get("id","")), "title":title,
+                    "company":item.get("company_name") or item.get("companyName") or "",
+                    "location":region, "description":item.get("description") or item.get("jobDescription") or "",
+                    "url":item["url"], "source":source, "is_remote":True,
+                    "posted_at":item.get("publication_date") or item.get("pubDate") or ""})
+                count += 1
+            log.info("%s: %d eligible-region finance titles / %d raw listings", source, count, len(items))
+        except Exception as exc:
+            log.warning("%s unavailable: %s", source, exc)
+    return jobs
+
+
 # ── Dedup ────────────────────────────────────────────────────────────────────
 
 def dedup(jobs: list[dict]) -> list[dict]:
@@ -327,6 +364,7 @@ def main() -> None:
 
     raw_jobs: list[dict] = []
     raw_jobs += fetch_wwr_rss(keywords)
+    raw_jobs += fetch_public_remote()
     search_cfg: dict = config.get("search", {})
     raw_jobs += fetch_jsearch(keywords, search_cfg)
     raw_jobs += fetch_adzuna(keywords, search_cfg)
